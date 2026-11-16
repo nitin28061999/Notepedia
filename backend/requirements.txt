@@ -1,0 +1,28 @@
+
+# API
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+
+# Database
+sqlalchemy[asyncio]
+asyncpg
+psycopg[binary]
+
+# HTTP
+httpx
+# Document processing
+PyMuPDF
+python-docx
+# Testing and code quality
+pytest
+pytest-asyncio
+ruff
+alembic
+aiosqlite
+# AI and RAG
+google-genai
+qdrant-client
