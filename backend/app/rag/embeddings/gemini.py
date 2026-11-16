@@ -1,4 +1,3 @@
-
 from google import genai
 from google.genai import types
 
@@ -6,11 +5,12 @@ from app.core.config import get_settings
 
 
 class GeminiEmbeddingService:
-    """Generate document embeddings using Google's Gemini API."""
+    """Generate document and query embeddings using Gemini."""
 
     VECTOR_DIMENSIONS = 768
     MAX_BATCH_SIZE = 100
-    TASK_TYPE = "RETRIEVAL_DOCUMENT"
+    DOCUMENT_TASK_TYPE = "RETRIEVAL_DOCUMENT"
+    QUERY_TASK_TYPE = "RETRIEVAL_QUERY"
 
     def __init__(self, client: genai.Client | None = None) -> None:
         settings = get_settings()
@@ -29,16 +29,34 @@ class GeminiEmbeddingService:
         self.model = settings.gemini_embedding_model
 
     def embed_text(self, text: str) -> list[float]:
-        """Generate an embedding for a single document text."""
+        """Generate an embedding for one document text."""
 
         embeddings = self.embed_texts([text])
         return embeddings[0]
 
-    def embed_texts(
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        """Generate embeddings for document text batches."""
+
+        return self._embed_texts(
+            texts,
+            task_type=self.DOCUMENT_TASK_TYPE,
+        )
+
+    def embed_query(self, query: str) -> list[float]:
+        """Generate an embedding for a user's search query."""
+
+        embeddings = self._embed_texts(
+            [query],
+            task_type=self.QUERY_TASK_TYPE,
+        )
+        return embeddings[0]
+
+    def _embed_texts(
         self,
         texts: list[str],
+        task_type: str,
     ) -> list[list[float]]:
-        """Generate embeddings for multiple document chunks."""
+        """Generate and validate embeddings in batches."""
 
         if not texts:
             return []
@@ -51,15 +69,13 @@ class GeminiEmbeddingService:
         all_embeddings: list[list[float]] = []
 
         for start in range(0, len(texts), self.MAX_BATCH_SIZE):
-            batch = texts[
-                start : start + self.MAX_BATCH_SIZE
-            ]
+            batch = texts[start : start + self.MAX_BATCH_SIZE]
 
             response = self.client.models.embed_content(
                 model=self.model,
                 contents=batch,
                 config=types.EmbedContentConfig(
-                    task_type=self.TASK_TYPE,
+                    task_type=task_type,
                     output_dimensionality=self.VECTOR_DIMENSIONS,
                 ),
             )

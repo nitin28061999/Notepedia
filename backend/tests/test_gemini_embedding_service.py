@@ -133,3 +133,45 @@ def test_unexpected_vector_dimension_is_rejected(embedding_setup):
         match="unexpected vector dimension",
     ):
         service.embed_text("Test document.")
+
+def test_embed_query_uses_retrieval_query_task(embedding_setup):
+    service, client = embedding_setup
+
+    client.models.embed_content.return_value = make_response(1)
+
+    embedding = service.embed_query(
+        "What is Notepedia?"
+    )
+
+    assert len(embedding) == 768
+
+    config = client.models.embed_content.call_args.kwargs["config"]
+
+    assert config.task_type == "RETRIEVAL_QUERY"
+    assert config.output_dimensionality == 768
+
+
+def test_document_embeddings_use_retrieval_document_task(
+    embedding_setup,
+):
+    service, client = embedding_setup
+
+    client.models.embed_content.return_value = make_response(1)
+
+    service.embed_text("Notepedia document content.")
+
+    config = client.models.embed_content.call_args.kwargs["config"]
+
+    assert config.task_type == "RETRIEVAL_DOCUMENT"
+
+
+def test_embed_query_rejects_blank_text(embedding_setup):
+    service, client = embedding_setup
+
+    with pytest.raises(
+        ValueError,
+        match="cannot contain empty text",
+    ):
+        service.embed_query("   ")
+
+    client.models.embed_content.assert_not_called()
