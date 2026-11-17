@@ -1,4 +1,6 @@
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.chat import router as chat_router
@@ -11,10 +13,23 @@ from app.core.logging import configure_logging
 settings = get_settings()
 
 configure_logging()
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
     debug=settings.debug,
+)
+
+# Allow the local Next.js frontend to communicate with FastAPI.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(documents_router, prefix=settings.api_v1_prefix)
@@ -35,6 +50,7 @@ app.include_router(
     chat_router,
     prefix=settings.api_v1_prefix,
 )
+
 
 @app.get("/")
 async def root() -> dict[str, str]:

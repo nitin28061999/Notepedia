@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     HTTPException,
@@ -15,9 +16,10 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_user
-from app.db.session import get_db
+from app.db.session import AsyncSessionLocal, get_db
 from app.rag.retrieval.qdrant import QdrantVectorStore, get_vector_store
 from app.schemas.document import DocumentResponse
+from app.services.document_ingestion_service import ingest_document
 from app.services.document_service import (
     create_document,
     delete_workspace_document,
@@ -32,7 +34,29 @@ from app.services.workspace_service import require_workspace_role
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/workspaces/{workspace_id}/documents", tags=["Documents"])
+router = APIRouter(
+    prefix="/workspaces/{workspace_id}/documents",
+    tags=["Documents"],
+)
+
+
+async def process_document_in_background(
+    document_id: UUID,
+) -> None:
+    """Process an uploaded document using an independent DB session."""
+
+    try:
+        async with AsyncSessionLocal() as session:
+            await ingest_document(
+                session=session,
+                document_id=document_id,
+            )
+
+    except Exception:
+        logger.exception(
+            "Background document processing failed: %s",
+            document_id,
+        )
 
 
 @router.post(
@@ -42,6 +66,7 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/documents", tags=["Documen
 )
 async def create_workspace_document(
     workspace_id: UUID,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
@@ -97,6 +122,12 @@ async def create_workspace_document(
             )
         raise
 
+    # Schedule ingestion after the upload response is sent.
+    background_tasks.add_task(
+        process_document_in_background,
+        document.id,
+    )
+
     return DocumentResponse.model_validate(document)
 
 
@@ -111,6 +142,7 @@ async def list_documents(
         workspace_id=workspace_id,
         user_id=user["id"],
     )
+
     return [
         DocumentResponse.model_validate(document)
         for document in documents
@@ -130,6 +162,7 @@ async def get_document(
         document_id=document_id,
         user_id=user["id"],
     )
+
     return DocumentResponse.model_validate(document)
 
 
@@ -153,4 +186,5 @@ async def delete_document(
         storage=storage,
         vector_store=vector_store,
     )
+
     return Response(status_code=status.HTTP_204_NO_CONTENT)
