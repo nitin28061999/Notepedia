@@ -1,10 +1,11 @@
 
+from types import SimpleNamespace
 from uuid import uuid4
 
-import httpx
-import pytest
-from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
+import httpx  # pyright: ignore[reportMissingImports]
+import pytest  # pyright: ignore[reportMissingImports]
+from fastapi import HTTPException  # pyright: ignore[reportMissingImports]
+from fastapi.security import HTTPAuthorizationCredentials  # pyright: ignore[reportMissingImports]
 
 from app.core.security import get_current_user
 
@@ -19,6 +20,14 @@ async def test_missing_credentials_returns_401():
 
 @pytest.mark.asyncio
 async def test_invalid_token_returns_401(monkeypatch):
+    monkeypatch.setattr(
+        "app.core.security.get_settings",
+        lambda: SimpleNamespace(
+            supabase_url="https://test-project.supabase.co",
+            supabase_anon_key="test-anon-key",
+        ),
+    )
+
     async def mock_get(self, url, headers):
         request = httpx.Request("GET", url)
         return httpx.Response(401, request=request)
@@ -38,6 +47,14 @@ async def test_invalid_token_returns_401(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_valid_token_returns_user(monkeypatch):
+    monkeypatch.setattr(
+        "app.core.security.get_settings",
+        lambda: SimpleNamespace(
+            supabase_url="https://test-project.supabase.co",
+            supabase_anon_key="test-anon-key",
+        ),
+    )
+
     user_id = uuid4()
 
     async def mock_get(self, url, headers):

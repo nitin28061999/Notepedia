@@ -27,7 +27,7 @@ from app.services.document_service import (
     list_workspace_documents,
 )
 from app.services.storage_service import (
-    LocalDocumentStorage,
+    DocumentStorage,
     get_document_storage,
 )
 from app.services.workspace_service import require_workspace_role
@@ -70,7 +70,7 @@ async def create_workspace_document(
     file: UploadFile = File(...),
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-    storage: LocalDocumentStorage = Depends(get_document_storage),
+    storage: DocumentStorage = Depends(get_document_storage),
 ) -> DocumentResponse:
     # Check workspace permissions before writing anything to storage.
     await require_workspace_role(
@@ -175,7 +175,7 @@ async def delete_document(
     document_id: UUID,
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-    storage: LocalDocumentStorage = Depends(get_document_storage),
+    storage: DocumentStorage = Depends(get_document_storage),
     vector_store: QdrantVectorStore = Depends(get_vector_store),
 ) -> Response:
     await delete_workspace_document(
@@ -183,7 +183,7 @@ async def delete_document(
         workspace_id=workspace_id,
         document_id=document_id,
         user_id=user["id"],
-        storage=storage,
+        storage=storage, # pyright: ignore[reportArgumentType]
         vector_store=vector_store,
     )
 

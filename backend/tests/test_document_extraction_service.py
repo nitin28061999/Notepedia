@@ -1,5 +1,5 @@
-
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import pymupdf
@@ -126,3 +126,49 @@ def test_reject_invalid_utf8_text(tmp_path):
 
     with pytest.raises(ValueError, match="UTF-8 encoding"):
         extract_document_text(file_path)
+def test_extract_pdf_from_bytes():
+    """Extract PDF text from in-memory bytes."""
+
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "Notepedia cloud PDF test")
+
+    pdf_bytes = document.tobytes()
+    document.close()
+
+    result = extract_document_text(
+        pdf_bytes,
+        filename="sample.pdf",
+    )
+
+    assert "Notepedia cloud PDF test" in result
+
+
+def test_extract_docx_from_bytes():
+    """Extract DOCX text from in-memory bytes."""
+
+    document = DocxDocument()
+    document.add_paragraph("Notepedia cloud DOCX test")
+
+    stream = BytesIO()
+    document.save(stream)
+
+    result = extract_document_text(
+        stream.getvalue(),
+        filename="sample.docx",
+    )
+
+    assert "Notepedia cloud DOCX test" in result
+
+
+def test_extract_txt_from_bytes():
+    """Extract plain text from in-memory bytes."""
+
+    content = b"Notepedia cloud TXT test"
+
+    result = extract_document_text(
+        content,
+        filename="sample.txt",
+    )
+
+    assert result == "Notepedia cloud TXT test"

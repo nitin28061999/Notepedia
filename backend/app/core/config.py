@@ -16,8 +16,13 @@ class Settings(BaseSettings):
 
     app_name: str = "Notepedia"
     app_env: str = "development"
-    debug: bool = True
+    debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    cors_origins: str = "http://localhost:3000"
+
+    document_storage_backend: str = "local"
+    supabase_service_role_key: str = ""
+    supabase_storage_bucket: str = "notepedia-documents"
 
     database_url: str = (
         "postgresql+asyncpg://postgres:password@localhost:5432/notepedia"

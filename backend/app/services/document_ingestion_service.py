@@ -11,9 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Document  # pyright: ignore[reportMissingImports]
 from app.rag.embeddings.gemini import GeminiEmbeddingService  # pyright: ignore[reportMissingImports]
 from app.rag.retrieval.qdrant import QdrantVectorStore  # pyright: ignore[reportMissingImports]
-from app.services.document_processing_service import process_document  # pyright: ignore[reportMissingImports]
+from app.services.document_processing_service import (
+    process_document,
+    process_document_from_storage,
+)  # pyright: ignore[reportMissingImports]
 from app.services.document_service import claim_document_for_processing  # pyright: ignore[reportMissingImports]
-from app.services.storage_service import (  # pyright: ignore[reportMissingImports]
+from app.services.storage_service import (
+    DocumentStorage,
     LocalDocumentStorage,
     get_document_storage,
 )
@@ -62,7 +66,7 @@ async def _update_processing_status(
 async def ingest_document(
     session: AsyncSession,
     document_id: UUID,
-    storage: LocalDocumentStorage | None = None,
+    storage: DocumentStorage | None = None,
     embedding_service: GeminiEmbeddingService | None = None,
     vector_store: QdrantVectorStore | None = None,
 ) -> bool:
@@ -96,6 +100,7 @@ async def ingest_document(
 
     workspace_id = document.workspace_id
     uploaded_by_user_id = document.uploaded_by_user_id
+    original_filename = document.original_filename
     storage_key = document.storage_key
 
     active_vector_store: QdrantVectorStore | None = None
@@ -107,11 +112,19 @@ async def ingest_document(
         )
         active_vector_store = vector_store or QdrantVectorStore()
 
-        chunks = await asyncio.to_thread(
-            process_document,
-            storage_key,
-            storage=active_storage,
-        )
+        if isinstance(active_storage, LocalDocumentStorage):
+            chunks = await asyncio.to_thread(
+                process_document,
+                storage_key,
+                storage=active_storage,
+                filename=original_filename,
+            )
+        else:
+            chunks = await process_document_from_storage(
+                storage_key,
+                filename=original_filename,
+                storage=active_storage,
+            )
 
         if not await _document_exists(session, document_id):
             logger.info(

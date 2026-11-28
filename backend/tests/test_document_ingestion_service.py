@@ -135,7 +135,11 @@ class FailingVectorStore(FakeVectorStore):
 def mock_document_processing(monkeypatch):
     """Replace extraction and chunking with predictable chunks."""
 
-    def fake_process_document(storage_key, storage):
+    def fake_process_document(
+        storage_key,
+        storage,
+        filename=None,
+    ):
         return [
             "First document chunk.",
             "Second document chunk.",

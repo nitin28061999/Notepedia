@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Document
 from app.rag.retrieval.qdrant import QdrantVectorStore
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorage
 from app.services.workspace_service import require_workspace_role
 
 logger = logging.getLogger(__name__)
@@ -133,7 +133,7 @@ async def delete_workspace_document(
     workspace_id: UUID,
     document_id: UUID,
     user_id: UUID,
-    storage: LocalDocumentStorage,
+    storage: DocumentStorage,
     vector_store: QdrantVectorStore,
 ) -> None:
     """Delete a document and its associated vectors and stored file."""
